@@ -57,7 +57,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 .brand { flex: 1 0 0; margin-right: 48px } /* balances the theme button, so the menu is truly centred */
 .brand .mark { margin-right: auto }
-.bar .place { flex: 1 0 0; display: flex; justify-content: flex-end; font-size: 14px; white-space: nowrap; color: var(--soft) }
+.bar::after { content: ""; flex: 1 0 0 } /* as wide as .brand, for the same reason */
+.bar .icon { order: 1 }
 .theme { flex: none; margin: 0 -10px 0 14px }
 .mark { display: block; height: calc(var(--bar) - 20px); aspect-ratio: 940 / 837; overflow: visible; transition: height .4s var(--ease); translate: -2.4% 0 } /* lines the artwork, not its margin, up with the text */
 .menu { display: flex; gap: clamp(18px, 2vw, 36px) }
@@ -110,7 +111,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 .copy { display: contents }
 .copy > * { grid-column: 1 }
-.copy .place { grid-row: 2; display: none; font-size: 14px; line-height: 1; margin-bottom: 12px; color: var(--soft) }
+.copy .place { grid-row: 2; font-size: 14px; line-height: 1; margin-bottom: 12px; color: var(--soft) }
 .tag { grid-row: 3; font-size: 14px; line-height: 1; letter-spacing: .2em; color: var(--soft); margin-bottom: 28px }
 h1 { grid-row: 4 }
 h1 {
@@ -195,8 +196,7 @@ h1 {
 @media (hover: hover) and (pointer: fine) { .ready + .hint { display: none } } /* the cursor says it */
 
 @media (max-width: 1199.98px) {
-  .bar .place, .scroll { display: none }
-  .copy .place { display: block }
+  .bar::after, .scroll { display: none }
   .brand { flex: none; margin-right: auto }
 }
 @media (max-width: 979.98px) {
