@@ -170,15 +170,29 @@ h1 {
 }
 .toast.on { opacity: 1; translate: -50% 0 }
 
-/* Custom cursor, switched on by main.js for a real mouse only */
-.dot, .brackets { position: fixed; left: 0; top: 0; z-index: 10; pointer-events: none; display: none }
+/* Drafting crosshair, switched on by main.js for a real mouse only. .cur is a point; everything is drawn around it */
 .cursor, .cursor * { cursor: none !important }
-.cursor :is(.dot, .brackets) { display: block }
-.dot { width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: var(--text); box-shadow: 0 0 0 1px var(--page) }
-.brackets i { position: absolute; width: 8px; height: 8px; border: solid var(--text); border-width: 1.5px 0 0 1.5px }
-.brackets i:nth-child(2) { right: 0; rotate: 90deg }
-.brackets i:nth-child(3) { right: 0; bottom: 0; rotate: 180deg }
-.brackets i:nth-child(4) { bottom: 0; rotate: 270deg }
+.cur { position: fixed; left: 0; top: 0; z-index: 10; display: none; pointer-events: none; color: #000; will-change: transform }
+[data-theme=dark] .cur { color: #fff }
+.cursor .cur { display: block }
+.cur > div { transition: transform .2s ease-out }
+.cur :is(i, b, span) { position: absolute; transition: .2s ease-out; transition-property: transform, opacity, left, top, width, height, border-radius, background-color }
+.cur i { left: 5px; top: 0; width: 18px; height: 1px; background: currentColor; transform-origin: right }
+.cur i:nth-child(1), .cur i:nth-child(2) { --out: 3px, 0; --short: .3, 1 }
+.cur i:nth-child(3), .cur i:nth-child(4) { --out: 0, 3px; --short: 1, .3; left: 0; top: 5px; width: 1px; height: 18px; transform-origin: bottom }
+.cur i:nth-child(2) { --out: -3px, 0; left: -22px; transform-origin: left }
+.cur i:nth-child(4) { --out: 0, -3px; top: -22px; transform-origin: top }
+.cur b { left: -4px; top: -4px; width: 9px; height: 9px; border: 1px solid }
+.cur span { left: .5px; top: .5px; font-size: 12px; line-height: 1; transform: translate(-50%, -50%); opacity: 0 }
+.cur.press > div { transform: scale(.85) }
+.cur.link i { transform: translate(var(--out)) scale(var(--short)) }
+.cur.link b { left: -13px; top: -13px; width: 27px; height: 27px; transform: rotate(45deg) }
+.cur.logo > div { transform: none }
+.cur.logo i { opacity: 0; transform: scale(0) }
+.cur.logo b { left: -32px; top: -32px; width: 65px; height: 65px; border-radius: 50%; background: var(--page) }
+.cur.logo.press b { left: -24px; top: -24px; width: 49px; height: 49px }
+.cur.logo span { opacity: 1 }
+@media (hover: hover) and (pointer: fine) { .ready + .hint { display: none } } /* the cursor says it */
 
 @media (max-width: 1199.98px) {
   .bar .place, .scroll { display: none }

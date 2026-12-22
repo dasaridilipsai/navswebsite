@@ -63,15 +63,19 @@ if (root.classList.contains('intro')) {
   addEventListener('resize', done, { once: true })
 }
 
-/* Mouse only: custom cursor, stronger grid lines around the pointer, and a slight tilt of the 3D logo */
+/* Mouse only: crosshair cursor, stronger grid lines around the pointer, and a slight tilt of the 3D logo */
 const tilt = { x: 0, y: 0 } // -1 to 1, read by the 3D logo
 if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
-  const dot = $('.dot'), br = $('.brackets'), hero = $('.hero'), grid = $('.grid'), spot = $('.spot')
-  let mx = 0, my = 0, box = null
+  const cur = $('.cur'), hero = $('.hero'), grid = $('.grid'), spot = $('.spot')
+  let mx = 0, my = 0, started = false, held = null // held: what the button went down on
+  const leave = () => { root.classList.remove('cursor'); spot.classList.remove('on'); tilt.x = tilt.y = 0 }
   addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse') return
     mx = e.clientX; my = e.clientY
-    if (!box) { box = [mx - 13, my - 13, 26, 26]; requestAnimationFrame(follow) }
+    // Over the scrollbar, or outside the window during a drag, the system cursor takes over
+    if (mx < 0 || my < 0 || mx >= root.clientWidth || my >= innerHeight) return leave()
+    cur.style.transform = `translate(${Math.round(mx)}px,${Math.round(my)}px)`
+    if (!started) { started = true; requestAnimationFrame(follow) }
     root.classList.add('cursor')
     const over = !calm.matches && hero.contains(e.target), r = $('.stage').getBoundingClientRect()
     const side = (v, mid, size) => over ? Math.max(-1, Math.min(1, (v - mid) / size)) : 0
@@ -79,16 +83,19 @@ if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
     tilt.y = side(my, r.y + r.height / 2, innerHeight / 2)
     spot.classList.toggle('on', !calm.matches && !e.target.closest('.bar'))
   })
-  root.addEventListener('pointerleave', () => { root.classList.remove('cursor'); spot.classList.remove('on'); tilt.x = tilt.y = 0 })
+  root.addEventListener('pointerleave', leave)
+  addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse') leave()
+    else if (!e.button) held = e.target
+  })
+  for (const up of ['pointerup', 'pointercancel', 'blur']) addEventListener(up, () => held = null)
   const follow = () => {
-    const el = document.elementFromPoint(mx, my)?.closest('a, button')
-    const r = el?.getBoundingClientRect()
-    const to = r ? [r.x - 6, r.y - 6, r.width + 12, r.height + 12] : [mx - 13, my - 13, 26, 26]
-    box = box.map((v, i) => v + (to[i] - v) * (calm.matches ? 1 : .24))
-    dot.style.transform = `translate(${mx}px,${my}px)`
-    br.style.transform = `translate(${box[0]}px,${box[1]}px)`
-    br.style.width = box[2] + 'px'
-    br.style.height = box[3] + 'px'
+    // Checked every frame, because scrolling also changes what is under the pointer
+    const el = held || document.elementFromPoint(mx, my)
+    const logo = !!el?.matches('.stage.ready canvas')
+    cur.classList.toggle('logo', logo)
+    cur.classList.toggle('link', !logo && !!el?.closest('a, button'))
+    cur.classList.toggle('press', !!held)
     // The spot moves with the pointer while its lines stay locked to the page grid
     const g = grid.getBoundingClientRect(), x = mx - g.x - 125, y = my - g.y - 125
     const cell = parseFloat(getComputedStyle(spot).backgroundSize)
