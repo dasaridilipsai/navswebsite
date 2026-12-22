@@ -14,7 +14,8 @@
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('intro')
   })()
 </script>
-<link rel="stylesheet" href="styles.css">
+<!-- Raise every ?v= number when these files change, so browsers never mix old and new ones -->
+<link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
 
@@ -126,8 +127,8 @@
 <p class="toast" role="status"></p>
 <div class="cur" aria-hidden="true"><div><i></i><i></i><i></i><i></i><b></b><span>Drag</span></div></div>
 
-<script src="main.js" defer onerror="document.documentElement.classList.remove('intro')"></script>
+<script src="main.js?v=3" defer onerror="document.documentElement.classList.remove('intro')"></script>
 <script src="vendor/three.js" defer></script>
-<script src="assets/logo-3d.js" defer></script>
+<script src="assets/logo-3d.js?v=3" defer></script>
 </body>
 </html>
