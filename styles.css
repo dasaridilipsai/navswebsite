@@ -1,26 +1,73 @@
 @font-face { font-family: Cormorant; src: url(assets/fonts/cormorant-garamond.woff2) format("woff2"); font-weight: 500; font-display: swap }
+@font-face { font-family: Montserrat; src: url(assets/fonts/montserrat.woff2) format("woff2"); font-weight: 500; font-display: swap }
+@font-face { font-family: Bodoni; src: url(assets/fonts/bodoni-moda.woff2) format("woff2"); font-weight: 400; font-display: swap }
+@font-face { font-family: Marcellus; src: url(assets/fonts/marcellus.woff2) format("woff2"); font-weight: 400; font-display: swap }
+@font-face { font-family: Figtree; src: url(assets/fonts/figtree.woff2) format("woff2"); font-weight: 500; font-display: swap }
 @font-face { font-family: Jost; src: url(assets/fonts/jost.woff2) format("woff2"); font-weight: 400; font-display: swap }
 @font-face { font-family: Jost; src: url(assets/fonts/jost-600.woff2) format("woff2"); font-weight: 600; font-display: swap }
 @property --at { syntax: "<percentage>"; inherits: true; initial-value: -30% } /* where the light is on a gold line */
 
 :root {
   color-scheme: light;
-  --page: #fff; --text: #111; --soft: #2b2b2b; --grey: #555; --line: rgb(0 0 0 / .05); --near: rgb(0 0 0 / .12); --rule: rgb(0 0 0 / .18);
-  --accent: #A9C5A0; /* temporary: swap for the brand green here, nowhere else */
-  --mark: color-mix(in srgb, var(--accent) 60%, #000); /* same green, deep enough for thin icons on white */
-  --drawn: #a87a24; --gold: #7a5520; --gold-lit: #a87932; --hot: 226 160 52; --cell: 96px; --bar: 100px; --strip: 56px;
+  --drawn: #a87a24; --hot: 226 160 52;
+  --cell: 96px; --bar: 100px; --strip: 56px;
   --pad: max(clamp(20px, 4vw, 64px), (100vw - 1680px) / 2);
   --ease: cubic-bezier(.22, .8, .24, 1);
+  /* derived from each look's own colours */
+  --soft: color-mix(in srgb, var(--text) 45%, var(--second)); /* small words, a step stronger than the secondary colour */
+  --line: color-mix(in srgb, var(--metal) 13%, transparent); --near: color-mix(in srgb, var(--metal) 34%, transparent); --rule: color-mix(in srgb, var(--metal) 38%, transparent);
+  --glow-at: 78% 44%; /* behind the hero logo */
+}
+[data-theme=dark] { color-scheme: dark; --drawn: #d3a853; --hot: 255 243 214 }
+
+/* The three looks. Each one is only variables: colours, scene (texture and light), fonts and solid button.
+   --head-size evens out how large the headline fonts draw; --track is the letter-spacing of the small capitals */
+:root { /* 1: black marble and gold */
+  --page: #f6f1e7; --text: #1a1511; --second: #6b5f50; --metal: #8a6530; --gold: #74501d; --gold-lit: #916526;
+  --scene: url(assets/veins.svg) 100% 0 / cover, radial-gradient(90% 80% at 88% 0, #fffdf7, transparent);
+  --head: Cormorant, "Times New Roman", serif; --head-weight: 500; --head-size: 1; --head-track: -.018em;
+  --body: Montserrat, Arial, sans-serif; --weight: 500; --track: .13em; --text-size: 15px;
+  --solid: repeating-linear-gradient(90deg, rgb(255 255 255 / .1) 0 1px, transparent 1px 3px), linear-gradient(100deg, #cda766, #ecd8ab 38%, #d2ad6c 66%, #e6cd97); --solid-text: #17110a;
 }
 [data-theme=dark] {
-  color-scheme: dark;
-  --page: #0d0d0d; --text: #e9e6e0; --soft: #d6d3cc; --grey: #b3b0a9; --mark: var(--accent); --line: rgb(255 255 255 / .05); --near: rgb(255 255 255 / .12); --rule: rgb(255 255 255 / .13); --drawn: #d3a853; --gold: #b98a52; --gold-lit: #e6c48f; --hot: 255 243 214;
+  --page: #0c0a08; --text: #efe7d8; --second: #a89c88; --metal: #c9a46a; --gold: #b98a52; --gold-lit: #e6c48f;
+  --scene: url(assets/veins.svg) 100% 0 / cover, radial-gradient(70% 95% at 97% -10%, rgb(201 150 84 / .23), rgb(201 150 84 / .08) 50%, transparent);
+}
+[data-look="2"] { /* 2: emerald and brass */
+  --page: #f3f1e8; --text: #12271f; --second: #56665d; --metal: #80622c; --gold: #6d4f1c; --gold-lit: #8c6623;
+  --scene: radial-gradient(52% 70% at var(--glow-at), rgb(120 160 136 / .3), transparent);
+  --head: Bodoni, "Times New Roman", serif; --head-weight: 400; --head-size: .85; --head-track: -.028em;
+  --body: Jost, Arial, sans-serif; --weight: 400; --track: .18em; --text-size: 17px;
+  --solid: linear-gradient(100deg, #12382b, #1b4a39 45%, #12382b); --solid-text: #f3eddc;
+}
+[data-look="2"][data-theme=dark] {
+  --page: #0d1f1a; --text: #f0eadb; --second: #a3b0a5; --metal: #c2a163; --gold: #b98a52; --gold-lit: #e6c48f;
+  --scene: radial-gradient(48% 66% at var(--glow-at), rgb(66 128 104 / .5), rgb(44 96 77 / .24) 48%, transparent), linear-gradient(transparent 55%, rgb(0 0 0 / .22));
+  --solid: linear-gradient(100deg, #b08d4d, #dcc088 40%, #bb9856 70%, #d0b076); --solid-text: #10201a;
+}
+[data-look="3"] { /* 3: ivory stone and bronze */
+  --page: #efe8db; --text: #2a211a; --second: #6e6052; --metal: #86643a; --gold: #6b4719; --gold-lit: #895f25;
+  --scene: radial-gradient(60% 75% at var(--glow-at), rgb(255 252 244 / .75), transparent), url(assets/travertine.webp) 0 0 / 512px, linear-gradient(#f3ede2, #ebe2d2);
+  --head: Marcellus, "Times New Roman", serif; --head-weight: 400; --head-size: .85; --head-track: -.028em;
+  --body: Figtree, Arial, sans-serif; --weight: 500; --track: .15em; --text-size: 16px;
+  --solid: linear-gradient(100deg, #33261c, #4a3829 45%, #33261c); --solid-text: #f5eee0;
+}
+[data-look="3"][data-theme=dark] {
+  --page: #17120e; --text: #ede3d3; --second: #a69885; --metal: #bf9562; --gold: #b98a52; --gold-lit: #e6c48f;
+  --scene: url(assets/travertine.webp) 0 0 / 512px, radial-gradient(80% 100% at 80% 112%, rgb(168 112 64 / .36), rgb(168 112 64 / .1) 55%, transparent);
+  --solid: linear-gradient(100deg, #b0824c, #d8b083 42%, #b98b57 72%, #cba273); --solid-text: #1b120a;
 }
 *, ::before, ::after { box-sizing: border-box; margin: 0 }
 
 html { background: var(--page); scroll-padding-top: var(--bar) }
-body { color: var(--text); font: 400 16px/1.5 Jost, Arial, sans-serif; font-synthesis: none; text-size-adjust: 100%; -webkit-text-size-adjust: 100% }
+body { color: var(--text); font: var(--weight) 16px/1.5 var(--body); font-synthesis: none; text-size-adjust: 100%; -webkit-text-size-adjust: 100% }
 main { position: relative; isolation: isolate; padding-top: var(--bar) }
+
+/* The look's texture and light, behind the grid */
+main::before { content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none; background: var(--scene) }
+
+/* Small, widely spaced capitals. The wording in the page itself stays in normal case */
+.menu a, .loc, .btn, .strip { font-size: 12px; letter-spacing: var(--track); text-transform: uppercase }
 
 /* Box grid, fading only near the outer edges. .spot repeats the lines, stronger, around the pointer */
 .grid {
@@ -43,9 +90,9 @@ main { position: relative; isolation: isolate; padding-top: var(--bar) }
 .intro:not(.go) :is(h1, .loc, .note, .actions, .names) { opacity: 0 }
 .intro:not(.go) .grid { opacity: 0 }
 .go .line { display: block; white-space: nowrap; clip-path: inset(-.04em -.3em -.14em) }
-.go .line span { display: block; animation: line-up .8s calc(var(--i) * .1s) var(--ease) both }
+.go .line span { display: block; animation: line-up 1.2s calc(var(--i) * .14s) var(--ease) both }
 .go .names { animation: show .6s ease-out both }
-.go :is(.loc, .note, .actions) { animation: lift .8s var(--after) var(--ease) both }
+.go :is(.loc, .note, .actions) { animation: lift 1.2s var(--after) var(--ease) both }
 .go .note { animation-delay: calc(var(--after) + .12s) }
 .go .actions { animation-delay: calc(var(--after) + .24s) }
 .go .grid::before { animation: grid-down 1.5s ease-out both }
@@ -71,14 +118,14 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .bar .icon { order: 1 }
 .theme { flex: none; margin: 0 -10px 0 14px }
 .mark { flex: none; display: block; height: calc(var(--bar) - 12px); aspect-ratio: 702 / 648; overflow: visible; transition: height .4s var(--ease) }
-.menu { display: flex; gap: clamp(18px, 2vw, 36px) }
-.menu a { padding-block: 10px; font-size: 16px; white-space: nowrap; color: var(--soft); transition: color .2s }
+.menu { display: flex; gap: clamp(14px, 1.9vw, 34px) }
+.menu a { padding-block: 12px; white-space: nowrap; color: var(--soft); transition: color .2s }
 .menu a:hover { color: var(--text) }
 @media (min-width: 980px) {
   .menu a { position: relative }
   .menu a::after {
-    content: ""; position: absolute; inset: auto 0 7px; height: 1px; background: currentColor;
-    transform: scaleX(0); transform-origin: right; transition: transform .35s var(--ease);
+    content: ""; position: absolute; inset: auto var(--track) 7px 0; height: 1px; background: var(--metal);
+    transform: scaleX(0); transform-origin: right; transition: transform .6s var(--ease);
   }
   .menu a:is(:hover, :focus-visible)::after { transform: scaleX(1); transform-origin: left }
   .bar.is-scrolled { height: 80px }
@@ -118,41 +165,50 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   padding: 12px var(--pad);
   display: grid; grid-template-columns: minmax(0, 60fr) minmax(0, 38fr); column-gap: 2%; align-items: center;
 }
-.loc { display: flex; align-items: center; gap: 8px; font-size: 16px; line-height: 1.2; color: var(--soft) }
-.loc svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--mark); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round }
+.loc { display: flex; align-items: center; gap: 8px; line-height: 1.2; color: var(--soft) }
+.loc svg { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--metal); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round }
 .loc svg:first-child { margin-left: -4px } /* the pin lines up with the headline */
-.loc i { width: 1px; height: 16px; margin-inline: 8px; background: var(--grey); opacity: .6 }
+.loc i { width: 1px; height: 16px; margin-inline: 8px; background: var(--metal); opacity: .6 }
 h1 {
   margin-block: clamp(14px, 3svh, 28px) clamp(14px, 3svh, 26px);
-  font: 500 clamp(38px, min(4.9vw, 10svh), 92px)/1.02 Cormorant, "Times New Roman", serif;
-  letter-spacing: -.015em; max-width: 11.2em; text-wrap: balance;
+  --size: clamp(38px, min(4.75vw, 9.7svh), 90px);
+  font: var(--head-weight) calc(var(--size) * var(--head-size)) / calc(1.03 / var(--head-size) * (.3 + .7 * var(--head-size))) var(--head);
+  letter-spacing: var(--head-track); max-width: calc(11.4em / var(--head-size)); text-wrap: balance;
 }
-.note { font-size: 18px; line-height: 1.4; color: var(--soft) }
+.note { font-size: var(--text-size); line-height: 1.5; color: var(--soft) }
 .actions { display: flex; gap: 12px; margin-top: clamp(20px, 4svh, 38px) }
 .btn {
   position: relative; isolation: isolate; overflow: hidden;
-  display: grid; place-items: center; height: 50px; padding-inline: 28px; border: 1px solid var(--text);
-  font-size: 16px; white-space: nowrap; transition: color .35s;
+  display: grid; place-items: center; height: 46px; padding-inline: 28px; border: 1px solid color-mix(in srgb, var(--metal) 65%, transparent);
+  white-space: nowrap; transition: border-color .6s;
 }
-.btn::before { content: ""; position: absolute; inset: -1px; z-index: -1; background: var(--text); transform: scaleX(0); transform-origin: right; transition: transform .45s var(--ease) }
-.btn.solid { background: var(--accent); border-color: var(--accent); color: #131613 }
-.btn.swept { color: var(--page) }
-.btn.swept::before { transform: scaleX(1); transform-origin: left }
+.btn::before { /* a slow light that sweeps across on hover or tap */
+  content: ""; position: absolute; inset: -1px; z-index: -1; transform: translateX(-101%);
+  background: linear-gradient(105deg, transparent 20%, color-mix(in srgb, var(--metal) 38%, transparent) 50%, transparent 80%);
+}
+.btn.solid { background: var(--solid) border-box; border-color: transparent; color: var(--solid-text) }
+.btn.solid::before { background: linear-gradient(105deg, transparent 20%, rgb(255 246 222 / .5) 50%, transparent 80%) }
+.btn.swept::before { transform: translateX(101%); transition: transform 1.3s ease-in-out }
 @media (hover: hover) {
-  .btn:hover { color: var(--page) }
-  .btn:hover::before { transform: scaleX(1); transform-origin: left }
+  .btn:hover { border-color: var(--metal) }
+  .btn.solid:hover { border-color: transparent }
+  .btn:hover::before { transform: translateX(101%); transition: transform 1.3s ease-in-out }
 }
 
 /* Moving strip with a still label. main.js repeats the names so the loop has no seam */
 .strip { height: var(--strip); display: flex; align-items: center; border-block: 1px solid var(--rule) }
-.strip p { flex: none; padding: 0 24px 0 var(--pad); font-size: 15px; color: var(--soft) }
+.strip p { flex: none; padding: 0 24px 0 var(--pad); color: var(--soft) }
 .track { flex: 1; min-width: 0; height: 100%; overflow: hidden; border-left: 1px solid var(--rule); mask: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent) }
 .strip ul { display: flex; width: max-content; height: 100%; padding: 0; list-style: none; animation: strip 110s linear infinite }
 .strip:hover ul { animation-play-state: paused }
-.strip li { display: flex; align-items: center; white-space: nowrap; font-size: 16px; letter-spacing: .04em }
-[data-theme=dark] .strip li { color: var(--soft) }
-.strip li:nth-child(even), [data-theme=dark] .strip li:nth-child(even) { color: var(--grey) }
-.strip li::after { content: ""; width: 6px; height: 6px; margin-inline: 30px; rotate: 45deg; background: var(--mark) }
+.strip li { display: flex; align-items: center; white-space: nowrap; color: var(--text) }
+.strip li:nth-child(even) { color: color-mix(in srgb, var(--second) 82%, var(--text)) }
+.strip li::after { content: ""; width: 5px; height: 5px; margin-inline: calc(30px - var(--track)) 30px; rotate: 45deg; background: var(--metal) }
+/* Only with ?look= in the address: a small switch in the bottom right corner to compare the looks */
+.looks { display: none }
+[data-compare] .looks { flex: none; display: flex; height: 100%; padding-inline: 8px calc(var(--pad) - 12px); border-left: 1px solid var(--rule) }
+.looks a { display: grid; place-items: center; width: 32px; letter-spacing: 0; color: var(--soft) }
+.looks a[aria-current] { color: var(--text); text-decoration: underline 1px var(--metal); text-underline-offset: 6px }
 @keyframes strip { to { transform: translateX(-50%) } }
 
 .visual { justify-self: center; width: min(88%, (100svh - var(--bar) - var(--strip) - 120px) * 1.076); text-align: center; user-select: none }
@@ -174,9 +230,9 @@ h1 {
 
 /* The real words under the logo, in brushed gold. The three words light up in turn and replay the animation.
    --at moves the light along a line, --heat is its strength; main.js sets data-glow to spark once, then to idle */
-.names { position: relative; margin-top: 10px; container-type: inline-size; font-weight: 600; line-height: 1.2; white-space: nowrap }
+.names { position: relative; margin-top: 10px; container-type: inline-size; font-family: Jost, Arial, sans-serif; font-weight: 600; line-height: 1.2; white-space: nowrap }
 .names p { font-size: clamp(15px, 5.25cqi, 27px); letter-spacing: .2em }
-.words { min-height: 44px; font-size: clamp(14px, 4.65cqi, 24px); font-weight: inherit; letter-spacing: .25em; -webkit-tap-highlight-color: transparent }
+.words { min-height: 44px; font-family: inherit; font-size: clamp(14px, 4.65cqi, 24px); font-weight: inherit; letter-spacing: .25em; -webkit-tap-highlight-color: transparent }
 .gold { position: relative; display: inline-block; padding-left: .2em; color: var(--gold-lit); --heat: 0 }
 .names p { display: table; margin-inline: auto }
 @supports (background-clip: text) or (-webkit-background-clip: text) {
@@ -263,15 +319,16 @@ h1 {
   .menu {
     position: absolute; top: 100%; left: 20px; right: 20px; margin: 0;
     flex-direction: column; gap: 0; padding: 8px 20px;
-    background: var(--page); border: 1px solid var(--text);
+    background: var(--page); border: 1px solid var(--rule);
     visibility: hidden; opacity: 0; translate: 0 -8px;
     transition: opacity .2s, translate .2s, visibility .2s;
   }
   .menu.open { visibility: visible; opacity: 1; translate: 0 0 }
-  .menu a { font-size: 16px; padding-block: 11px }
+  .menu a { font-size: 13px; padding-block: 13px }
 }
 @media (max-width: 767.98px) {
-  :root { --cell: 56px; --bar: 64px; --strip: 48px }
+  :root { --cell: 56px; --bar: 64px; --strip: 48px; --glow-at: 50% 21% }
+  .menu a, .loc, .btn, .strip { letter-spacing: calc(var(--track) * .55) }
   .mark { height: 56px }
   .hero { display: flex; flex-direction: column; justify-content: space-evenly; align-items: center; padding-block: 4px 8px; text-align: center }
   .copy { display: contents }
@@ -281,15 +338,15 @@ h1 {
   .names { margin-top: 6px; container-type: normal }
   .names p { font-size: 15px; letter-spacing: .16em }
   .words { min-height: 40px; margin-bottom: -8px; padding: 0; font-size: 14px; letter-spacing: .16em }
-  .loc { gap: 6px; font-size: 16px }
-  .loc svg { width: 18px; height: 18px }
-  h1 { margin: 0; font-size: clamp(27px, min(8vw, 4.75svh), 46px); line-height: 1.06; letter-spacing: -.01em }
-  .note { max-width: 300px; font-size: 16px; line-height: 1.35; text-wrap: balance }
+  .loc { gap: 6px }
+  .loc svg { width: 16px; height: 16px }
+  .loc i { margin-inline: 5px }
+  h1 { --size: clamp(27px, min(8vw, 4.75svh), 46px); margin: 0 }
+  .note { max-width: 300px; font-size: min(var(--text-size), 16px); line-height: 1.45; text-wrap: balance }
   .actions { gap: 10px; margin: 0 }
-  .btn { height: 48px; padding-inline: 18px }
-  .strip p { padding: 0 14px 0 20px; font-size: 15px }
-  .strip li { font-size: 16px }
-  .strip li::after { margin-inline: 20px }
+  .btn { height: 44px; padding-inline: 14px }
+  .strip p { width: min-content; padding: 0 14px 0 20px; line-height: 1.35 }
+  .strip li::after { margin-inline: 18px }
   .toast { top: calc(var(--bar) + 12px); bottom: auto } /* clear of the buttons */
 }
 @media (prefers-reduced-motion: reduce) {

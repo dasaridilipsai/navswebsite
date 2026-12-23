@@ -5,13 +5,15 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)')
 /* Theme: follow the system until the visitor picks one */
 const theme = $('.theme'), sysDark = matchMedia('(prefers-color-scheme: dark)')
 const setTheme = t => { root.dataset.theme = t; theme.setAttribute('aria-pressed', t === 'dark') }
+const comparing = 'compare' in root.dataset // opened with ?look=
+if (comparing) $(`.looks a:nth-child(${root.dataset.look})`).setAttribute('aria-current', 'page')
 const saved = () => { try { return localStorage.getItem('theme') } catch { return null } }
 setTheme(root.dataset.theme)
 theme.onclick = () => {
   setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark')
-  try { localStorage.setItem('theme', root.dataset.theme) } catch {}
+  if (!comparing) try { localStorage.setItem('theme', root.dataset.theme) } catch {} // while comparing, each look keeps its own mode
 }
-sysDark.onchange = e => saved() || setTheme(e.matches ? 'dark' : 'light')
+sysDark.onchange = e => comparing || saved() || setTheme(e.matches ? 'dark' : 'light')
 
 /* Menu, and links to sections that do not exist yet */
 const menu = $('#menu'), burger = $('.burger'), toast = $('.toast')
@@ -28,7 +30,7 @@ addEventListener('click', e => {
   e.preventDefault()
   openMenu(false)
   if (!a.hash) return
-  if (a.matches('.btn')) { a.classList.add('swept'); setTimeout(() => a.classList.remove('swept'), 650) } // the fill, for touch
+  if (a.matches('.btn')) { a.classList.add('swept'); setTimeout(() => a.classList.remove('swept'), 1400) } // the light sweep, for touch
   toast.textContent = 'This section comes next'
   toast.classList.add('on')
   clearTimeout(toastTimer)
@@ -56,16 +58,16 @@ const enter = () => {
     lines.at(-1).push(w.textContent)
   }
   h1.innerHTML = lines.map((l, i) => `<span class="line" style="--i:${i}"><span>${l.join(' ')} </span></span>`).join('')
-  const rise = 800 + (lines.length - 1) * 100
+  const rise = 1200 + (lines.length - 1) * 140
   root.style.setProperty('--after', rise + 'ms')
   root.classList.add('go')
   const done = () => { if (root.classList.contains('intro')) { h1.textContent = text; root.classList.remove('intro', 'go') } }
-  setTimeout(done, rise + 1300)
+  setTimeout(done, rise + 1700)
   addEventListener('resize', done, { once: true })
 }
 // The font decides where lines break, so wait for it, but never longer than 1.2s
 if (root.classList.contains('intro')) {
-  Promise.race([document.fonts.load('500 1em Cormorant'), new Promise(r => setTimeout(r, 1200))]).catch(() => {}).then(() => { play(); enter() })
+  Promise.race([document.fonts.load(getComputedStyle($('h1')).font), new Promise(r => setTimeout(r, 1200))]).catch(() => {}).then(() => { play(); enter() })
 }
 
 /* Signature animation: DESIGN draws the lines, BUILD raises the towers, DELIVER fills in gold and marble */

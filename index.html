@@ -5,20 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NAV'S Architects &amp; Interiors | Bengaluru, Chennai</title>
 <meta name="description" content="NAV'S Architects &amp; Interiors. We design with purpose, build with integrity, and deliver with an unwavering commitment to quality.">
-<link rel="icon" href="assets/logo-nav.webp?v=10">
+<link rel="icon" href="assets/logo-nav.webp?v=11">
 <script>
   // Set before first paint so the page never flashes the wrong theme
   (() => {
+    // ?look=1, 2 or 3 picks a look, opens it in its own best mode and shows the 1 2 3 switch. Without it: look 1
+    const root = document.documentElement, look = new URLSearchParams(location.search).get('look'), chosen = /^[123]$/.test(look)
     let t; try { t = localStorage.getItem('theme') } catch {}
-    document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+    root.dataset.look = chosen ? look : 1
+    if (chosen) { root.dataset.compare = ''; t = look === '3' ? 'light' : 'dark' }
+    root.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+    for (const f of [['cormorant-garamond', 'montserrat'], ['bodoni-moda', 'jost'], ['marcellus', 'figtree']][root.dataset.look - 1]) {
+      document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'font', type: 'font/woff2', crossOrigin: '', href: `assets/fonts/${f}.woff2` }))
+    }
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('intro')
   })()
 </script>
-<link rel="preload" href="assets/fonts/cormorant-garamond.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/jost.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/jost-600.woff2" as="font" type="font/woff2" crossorigin>
 <!-- Raise every ?v= number when these files change, so browsers never mix old and new ones -->
-<link rel="stylesheet" href="styles.css?v=10">
+<link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body>
 
@@ -104,7 +109,7 @@
   </div>
   <div class="visual">
     <div class="stage">
-      <img src="assets/logo.webp?v=10" width="706" height="656" alt="NAV'S">
+      <img src="assets/logo.webp?v=11" width="706" height="656" alt="NAV'S">
       <canvas aria-hidden="true"></canvas>
       <svg class="lines" viewBox="129.3 45.5 767.4 713.0" aria-hidden="true">
         <path pathLength="1" style="--d:0s" d="M150 545H876"/>
@@ -150,14 +155,19 @@
       <li>Dubai</li>
     </ul>
   </div>
+  <nav class="looks" aria-label="Compare looks">
+    <a href="?look=1" aria-label="Look 1, black marble and gold">1</a>
+    <a href="?look=2" aria-label="Look 2, emerald and brass">2</a>
+    <a href="?look=3" aria-label="Look 3, ivory stone and bronze">3</a>
+  </nav>
 </section>
 </main>
 
 <p class="toast" role="status"></p>
 <div class="cur" aria-hidden="true"><div><i></i><i></i><i></i><i></i><b></b><span>Drag</span></div></div>
 
-<script src="main.js?v=10" defer onerror="document.documentElement.classList.remove('intro')"></script>
+<script src="main.js?v=11" defer onerror="document.documentElement.classList.remove('intro')"></script>
 <script src="vendor/three.js" defer></script>
-<script src="assets/logo-3d.js?v=10" defer></script>
+<script src="assets/logo-3d.js?v=11" defer></script>
 </body>
 </html>
