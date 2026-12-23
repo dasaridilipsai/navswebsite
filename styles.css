@@ -1,18 +1,22 @@
+/* Same metrics as Times New Roman and Arial, which Android does not have */
+@font-face { font-family: Tinos; src: url(assets/fonts/tinos.woff2) format("woff2"); font-weight: 400; font-display: swap }
+@font-face { font-family: Arimo; src: url(assets/fonts/arimo.woff2) format("woff2"); font-weight: 400; font-display: swap }
+
 :root {
   color-scheme: light;
-  --page: #fff; --text: #111; --soft: #4a4a4a; --grey: #767676; --line: rgb(0 0 0 / .1); --near: rgb(0 0 0 / .2); --rule: rgb(0 0 0 / .18); --edge: 0;
+  --page: #fff; --text: #111; --soft: #4a4a4a; --grey: #767676; --line: rgb(0 0 0 / .05); --near: rgb(0 0 0 / .12); --rule: rgb(0 0 0 / .18); --edge: 0;
   --cell: 96px; --bar: 112px;
   --pad: max(clamp(20px, 4vw, 64px), (100vw - 1680px) / 2);
   --ease: cubic-bezier(.22, .8, .24, 1);
 }
 [data-theme=dark] {
   color-scheme: dark;
-  --page: #0d0d0d; --text: #f5f5f5; --soft: #bdbdbd; --grey: #8c8c8c; --line: rgb(255 255 255 / .12); --near: rgb(255 255 255 / .24); --rule: rgb(255 255 255 / .2); --edge: 1;
+  --page: #0d0d0d; --text: #e9e6e0; --soft: #a9a6a0; --grey: #827f7a; --line: rgb(255 255 255 / .05); --near: rgb(255 255 255 / .12); --rule: rgb(255 255 255 / .13); --edge: 1;
 }
 *, ::before, ::after { box-sizing: border-box; margin: 0 }
 
 html { background: var(--page); scroll-padding-top: var(--bar) }
-body { color: var(--text); font: 16px/1.5 Arial, Helvetica, sans-serif }
+body { color: var(--text); font: 400 16px/1.5 Arimo, Arial, sans-serif; font-synthesis: none; text-size-adjust: 100%; -webkit-text-size-adjust: 100% }
 main { position: relative; isolation: isolate; padding-top: var(--bar) }
 
 /* Box grid, fading only near the outer edges. .spot repeats the lines, stronger, around the pointer */
@@ -33,14 +37,16 @@ main { position: relative; isolation: isolate; padding-top: var(--bar) }
 .spot.on { opacity: 1 }
 
 /* Entrance, once per load: .intro is set in <head>, .go when main.js has split the headline */
-.intro:not(.go) :is(h1, .tag, .place, .scroll, .hint) { opacity: 0 }
+.intro:not(.go) :is(h1, .small, .note, .actions) { opacity: 0 }
 .intro:not(.go) .grid { opacity: 0 }
 .go .line { display: block; white-space: nowrap; clip-path: inset(-.04em -.3em -.14em) }
 .go .line span { display: block; animation: line-up .8s calc(var(--i) * .1s) var(--ease) both }
-.go :is(.tag, .place, .scroll, .hint) { animation: show .7s var(--after) ease-out both }
+.go :is(.small, .note, .actions) { animation: show .7s var(--after) ease-out both }
+.go .note::before { animation: line-down .9s var(--after) var(--ease) both }
 .go .grid::before { animation: grid-down 1.5s ease-out both }
 .go .grid::after { animation: grid-across 1.5s ease-out both }
 @keyframes line-up { from { transform: translateY(118%) } }
+@keyframes line-down { from { transform: scaleY(0) } }
 @keyframes grid-down { from { opacity: 0; clip-path: inset(0 0 100% 0) } to { clip-path: inset(0) } }
 @keyframes grid-across { from { opacity: 0; clip-path: inset(0 100% 0 0) } to { clip-path: inset(0) } }
 
@@ -81,8 +87,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .burger { display: none }
 
 /* Dark mode: a thin light edge keeps the black parts readable. The 3D logo has its own in main.js */
-.edge { opacity: var(--edge); fill: none; stroke: #fdd057; stroke-linejoin: round } /* a variable, because theme selectors do not reach inside <use> */
-[data-theme=dark] .stage img { filter: drop-shadow(0 0 1px #fdd057) }
+.edge { opacity: var(--edge); fill: none; stroke: #cfa14a; stroke-linejoin: round } /* a variable, because theme selectors do not reach inside <use> */
+[data-theme=dark] .stage img { filter: drop-shadow(0 0 .5px #cfa14a) }
 
 /* Navbar logo animation. Resting state is the plain logo; .play runs it once */
 .pieces, .sweep { visibility: hidden }
@@ -100,54 +106,42 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 @keyframes draw { to { stroke-dashoffset: 0 } }
 @keyframes sweep { to { transform: translateX(1330px) } }
 
-/* Hero: fills the first screen under the navbar */
+/* Hero: everything fits the first screen under the navbar */
 .hero {
-  position: relative; padding-inline: var(--pad);
-  height: calc(100vh - var(--bar)); height: calc(100svh - var(--bar));
-  min-height: max(31vw + 58px, 26.2vw + 148px); /* sum of the rows below, for very short screens */
-  display: grid; grid-template-columns: minmax(0, 60fr) minmax(0, 35fr); column-gap: 5%;
-  /* The outer rows always leave room for the logo, which is centred on the headline and taller than it */
-  grid-template-rows: minmax(max(24px, 4.8vw - 40px), 1.5fr) auto auto auto minmax(calc(4.8vw + 56px), 1fr);
+  --strip: 0px;
+  min-height: calc(100vh - var(--bar) - var(--strip)); min-height: calc(100svh - var(--bar) - var(--strip));
+  padding: 16px var(--pad);
+  display: grid; grid-template-columns: minmax(0, 60fr) minmax(0, 35fr); column-gap: 5%; align-items: center;
 }
-.copy { display: contents }
-.copy > * { grid-column: 1 }
-.copy .place { grid-row: 2; font-size: 14px; line-height: 1; margin-bottom: 12px; color: var(--soft) }
-.tag { grid-row: 3; font-size: 14px; line-height: 1; letter-spacing: .2em; color: var(--soft); margin-bottom: 28px }
-h1 { grid-row: 4 }
+@media (min-height: 760px) { .hero { --strip: 56px } } /* tall enough to show the strip as well */
+.small { display: grid; gap: 12px; font-size: 14px; line-height: 1; color: var(--soft) }
+.tag { letter-spacing: .2em }
 h1 {
-  font: 400 clamp(34px, 5.1vw, 88px)/1.05 "Times New Roman", Times, serif;
-  letter-spacing: -.02em; text-wrap: pretty;
+  margin-block: clamp(18px, 3.4svh, 30px) clamp(18px, 3.4svh, 32px);
+  font: 400 clamp(34px, min(4.4vw, 8.8svh), 78px)/1.07 Tinos, "Times New Roman", serif;
+  letter-spacing: -.02em; max-width: 11.8em; text-wrap: balance;
 }
-.scroll {
-  position: absolute; right: var(--pad); bottom: 0; height: 44px; padding-left: 12px;
-  display: flex; align-items: center; border-left: 1px solid var(--text);
-  font-size: 14px; color: var(--soft); user-select: none;
+.note { position: relative; max-width: 470px; padding-left: 22px; display: grid; gap: 6px; font-size: 15px; color: var(--soft) }
+.note::before { content: ""; position: absolute; left: 0; top: 4px; bottom: 4px; width: 1px; background: var(--grey); transform-origin: top }
+.actions { display: flex; gap: 12px; margin-top: clamp(20px, 3.8svh, 36px) }
+.btn {
+  display: grid; place-items: center; height: 48px; padding-inline: 26px; border: 1px solid var(--text);
+  font-size: 15px; white-space: nowrap; transition: background-color .25s, color .25s;
 }
-
-/* Note below the first screen */
-.facts { padding: 28px var(--pad) 64px }
-.note { position: relative; max-width: 420px; padding-left: 24px; display: grid; gap: 12px; color: var(--soft) }
-.note::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background: var(--text); transform-origin: top; transition: transform .9s var(--ease) }
-.note p { transition: opacity .8s .7s ease-out }
-.note p + p { transition-delay: .85s }
-.note.wait::before { transform: scaleY(0) }
-.note.wait p { opacity: 0 }
+.btn.solid, .btn:hover { background: var(--text); color: var(--page) }
+.btn.solid:hover { background: var(--page); color: var(--text) }
 
 /* Moving strip. main.js repeats the names so the loop has no seam */
 .strip { height: 56px; overflow: hidden; border-block: 1px solid var(--rule) }
 .strip ul { display: flex; width: max-content; height: 100%; padding: 0; list-style: none; animation: strip 110s linear infinite }
 .strip:hover ul { animation-play-state: paused }
 .strip li { display: flex; align-items: center; white-space: nowrap; font-size: 15px; letter-spacing: .06em }
-.strip li:nth-child(even) { color: var(--grey) }
+[data-theme=dark] .strip li { color: var(--soft) }
+.strip li:nth-child(even), [data-theme=dark] .strip li:nth-child(even) { color: var(--grey) }
 .strip li::after { content: ""; width: 6px; height: 6px; margin-inline: 34px; rotate: 45deg; background: var(--grey) }
 @keyframes strip { to { transform: translateX(-50%) } }
 
-/* 20% wider than its column. The negative margins keep it from stretching the headline's row */
-.visual {
-  grid-area: 4 / 2; align-self: center; position: relative;
-  width: 120%; aspect-ratio: 1 / .94; margin: -600px -10%;
-  text-align: center; user-select: none;
-}
+.visual { justify-self: center; width: min(96%, (100svh - var(--bar) - 40px) / .94); aspect-ratio: 1 / .94; user-select: none }
 .stage { position: relative; width: 100%; height: 100% }
 .stage::after {
   content: ""; position: absolute; z-index: -1; left: 12%; right: 12%; top: 92.5%; height: 7%; transform: scaleX(var(--turn, 1));
@@ -160,9 +154,6 @@ h1 {
 .stage canvas:active { cursor: grabbing }
 .stage.ready canvas { opacity: 1 }
 .stage.ready img { opacity: 0 }
-.hint { display: none; position: absolute; inset: 100% 0 auto; font-size: 14px; line-height: 20px; color: var(--soft); transition: opacity .4s }
-.ready + .hint { display: block }
-.hint.done { opacity: 0 }
 
 .toast {
   position: fixed; left: 50%; bottom: 28px; z-index: 9; translate: -50% 12px;
@@ -193,10 +184,10 @@ h1 {
 .cur.logo b { left: -32px; top: -32px; width: 65px; height: 65px; border-radius: 50%; background: var(--page) }
 .cur.logo.press b { left: -24px; top: -24px; width: 49px; height: 49px }
 .cur.logo span { opacity: 1 }
-@media (hover: hover) and (pointer: fine) { .ready + .hint { display: none } } /* the cursor says it */
 
+@media (max-height: 719.98px) and (min-width: 980px) { :root { --bar: 88px } }
 @media (max-width: 1199.98px) {
-  .bar::after, .scroll { display: none }
+  .bar::after { display: none }
   .brand { flex: none; margin-right: auto }
 }
 @media (max-width: 979.98px) {
@@ -217,12 +208,18 @@ h1 {
   .menu a { font-size: 16px; padding-block: 11px }
 }
 @media (max-width: 767.98px) {
-  :root { --cell: 56px }
-  .hero { height: auto; min-height: 0; display: flex; flex-direction: column; gap: 44px; padding-block: 20px 32px }
-  .visual { order: -1; align-self: center; width: min(100%, 460px, 48svh); margin: 0 }
-  .hint { position: relative; inset: auto }
-  .copy { display: block }
-  .facts { padding-block: 0 48px }
+  :root { --cell: 56px; --bar: 64px }
+  .mark { height: 50px }
+  .hero { display: flex; flex-direction: column; justify-content: space-evenly; align-items: center; padding-block: 6px 10px; text-align: center }
+  .copy { display: contents }
+  .visual { order: -1; width: min(52vw, 29svh) }
+  .small { gap: 9px; font-size: 12px }
+  h1 { margin: 0; max-width: 12.6em; font-size: clamp(24px, min(7.3vw, 4svh), 40px); line-height: 1.14; letter-spacing: -.012em; text-wrap: balance }
+  .note { max-width: 350px; padding: 0; gap: 5px; font-size: 14px; line-height: 1.43; text-wrap: balance }
+  .note::before { display: none }
+  .actions { gap: 10px; margin: 0 }
+  .btn { height: 46px; padding-inline: 16px; font-size: 14px }
+  .toast { top: calc(var(--bar) + 12px); bottom: auto } /* clear of the buttons */
 }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { transition-duration: .01s !important }

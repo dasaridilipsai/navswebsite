@@ -46,7 +46,7 @@ addEventListener('scroll', shrink, { passive: true })
 shrink()
 
 /* Entrance: split the headline into the lines it wraps to, let them rise, then put the plain text back */
-if (root.classList.contains('intro')) {
+const enter = () => {
   const h1 = $('h1'), text = h1.textContent, lines = []
   h1.innerHTML = text.split(' ').map(w => `<span>${w}</span>`).join(' ')
   let top
@@ -61,6 +61,10 @@ if (root.classList.contains('intro')) {
   const done = () => { if (root.classList.contains('intro')) { h1.textContent = text; root.classList.remove('intro', 'go') } }
   setTimeout(done, rise + 900)
   addEventListener('resize', done, { once: true })
+}
+// The font decides where lines break, so wait for it, but never longer than 1.2s
+if (root.classList.contains('intro')) {
+  Promise.race([document.fonts.load('1em Tinos'), new Promise(r => setTimeout(r, 1200))]).catch(() => {}).then(enter)
 }
 
 /* Mouse only: crosshair cursor, stronger grid lines around the pointer, and a slight tilt of the 3D logo */
@@ -105,15 +109,6 @@ if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
   }
 }
 
-/* Note below the hero: its line draws, then the text fades in */
-if (!calm.matches) {
-  const note = $('.note')
-  note.classList.add('wait')
-  new IntersectionObserver(([e], seen) => {
-    if (e.isIntersecting) { note.classList.remove('wait'); seen.disconnect() }
-  }, { rootMargin: '0px 0px -8% 0px', threshold: .3 }).observe(note)
-}
-
 /* Strip: 8 copies, so half of them (one loop) is wider than any screen and keeps the black/grey order */
 const strip = $('.strip ul'), places = [...strip.children]
 for (let i = 1; i < 8; i++) for (const li of places) {
@@ -125,7 +120,7 @@ for (let i = 1; i < 8; i++) for (const li of places) {
 /* Hero logo in 3D. If WebGL is missing the flat logo image simply stays */
 async function hero3d() {
   const { w, h, parts, edges, tex } = NAVS_LOGO
-  const stage = $('.stage'), canvas = $('.stage canvas'), hint = $('.hint')
+  const stage = $('.stage'), canvas = $('.stage canvas')
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true })
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(24, 1, 100, 20000)
   scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new THREE.RoomEnvironment(), .04).texture
@@ -157,7 +152,7 @@ async function hero3d() {
   }
   // Dark mode only: a thin gold edge just behind the front of the dark parts and lettering
   const edge = new THREE.Group()
-  const light = new THREE.MeshBasicMaterial({ color: 0xfdd057 })
+  const light = new THREE.MeshBasicMaterial({ color: 0xcfa14a })
   for (const { d, s, z } of edges) {
     const mesh = new THREE.Mesh(new THREE.ExtrudeGeometry(s.map(toShape), { depth: d, bevelEnabled: false }), light)
     mesh.position.z = z - 28
@@ -193,7 +188,6 @@ async function hero3d() {
     if (!grab) return
     yaw = grab.yaw + (e.clientX - grab.x) * .009
     pitch = THREE.MathUtils.clamp(grab.pitch + (e.clientY - grab.y) * .006, -.7, .7)
-    if (Math.abs(e.clientX - grab.x) > 4) hint.classList.add('done')
   })
   canvas.addEventListener('lostpointercapture', () => {
     grab = null
