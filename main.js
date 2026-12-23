@@ -28,6 +28,7 @@ addEventListener('click', e => {
   e.preventDefault()
   openMenu(false)
   if (!a.hash) return
+  if (a.matches('.btn')) { a.classList.add('swept'); setTimeout(() => a.classList.remove('swept'), 650) } // the fill, for touch
   toast.textContent = 'This section comes next'
   toast.classList.add('on')
   clearTimeout(toastTimer)
@@ -59,13 +60,33 @@ const enter = () => {
   root.style.setProperty('--after', rise + 'ms')
   root.classList.add('go')
   const done = () => { if (root.classList.contains('intro')) { h1.textContent = text; root.classList.remove('intro', 'go') } }
-  setTimeout(done, rise + 900)
+  setTimeout(done, rise + 1300)
   addEventListener('resize', done, { once: true })
 }
 // The font decides where lines break, so wait for it, but never longer than 1.2s
 if (root.classList.contains('intro')) {
-  Promise.race([document.fonts.load('1em Tinos'), new Promise(r => setTimeout(r, 1200))]).catch(() => {}).then(enter)
+  Promise.race([document.fonts.load('500 1em Cormorant'), new Promise(r => setTimeout(r, 1200))]).catch(() => {}).then(() => { play(); enter() })
 }
+
+/* Signature animation: DESIGN draws the lines, BUILD raises the towers, DELIVER fills in gold and marble */
+const act = { name: '', t: 0 } // read by the 3D logo on every frame
+let drawn3d // resolves once the 3D logo has drawn a frame, or has failed and the flat image takes over
+const ready3d = new Promise(r => drawn3d = r)
+const wait = ms => new Promise(r => setTimeout(r, ms))
+async function play() {
+  if (act.name || calm.matches) return
+  const visual = $('.visual')
+  const phase = name => { act.name = visual.dataset.phase = name; act.t = performance.now() }
+  phase('design')
+  await Promise.all([wait(1750), Promise.race([ready3d, wait(8000)])]) // on a slow phone the drawing waits for the 3D
+  phase('build')
+  await wait(1550)
+  phase('deliver')
+  await wait(1700)
+  act.name = ''
+  delete visual.dataset.phase
+}
+$('.words').onclick = play
 
 /* Mouse only: crosshair cursor, stronger grid lines around the pointer, and a slight tilt of the 3D logo */
 const tilt = { x: 0, y: 0 } // -1 to 1, read by the 3D logo
@@ -123,15 +144,38 @@ async function hero3d() {
   const stage = $('.stage'), canvas = $('.stage canvas')
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true })
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(24, 1, 100, 20000)
-  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new THREE.RoomEnvironment(), .04).texture
+  const sun = new THREE.DirectionalLight(0xfff1d6, 2.2)
+  sun.position.set(-.6, 1, .8)
+  scene.add(sun, new THREE.HemisphereLight(0xffffff, 0x8a6a3a, 1.5))
 
   const map = await new THREE.TextureLoader().loadAsync(tex)
   map.colorSpace = THREE.SRGBColorSpace
   map.anisotropy = renderer.capabilities.getMaxAnisotropy()
   map.repeat.set(1 / w, 1 / h) // geometry UVs are logo pixels measured from the centre
   map.offset.set(.5, .5)
-  const face = new THREE.MeshBasicMaterial({ map }) // unlit, so the artwork keeps its exact colours
-  const gold = new THREE.MeshStandardMaterial({ color: 0xc07d18, metalness: 1, roughness: .34 })
+  // Shared by every material: the ground the towers rise from, and how far the gold and marble have filled in
+  const ground = { value: 0 }, front = { value: 0 }
+  const GROUND = -142, WORD = -160, FAR = 1e5 // logo pixels from the centre
+  const staged = m => {
+    m.onBeforeCompile = s => {
+      Object.assign(s.uniforms, { ground, front })
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vL; varying float vY;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvL = position.xy; vY = (modelMatrix * vec4(position, 1.)).y;')
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vL; varying float vY; uniform float ground, front;')
+        .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+          if (vY < ground) discard;
+          float at = front - vL.x - vL.y * .45, filled = smoothstep(0., 110., at);
+          if (vL.y < ${WORD}. && filled < .5) discard; // lettering appears with the fill
+          vec3 c = gl_FragColor.rgb;
+          float lum = dot(c, vec3(.3, .59, .11));
+          c *= 1. - .2 * smoothstep(.35, .95, lum); // softer highlights
+          c = mix(vec3(lum * .4 + .014), c, filled); // before the fill: bare grey stone
+          gl_FragColor.rgb = c + vec3(1., .84, .52) * .4 * exp(-pow((at - 90.) / 70., 2.)); // the passing light`)
+    }
+    return m
+  }
+  const face = staged(new THREE.MeshBasicMaterial({ map })) // unlit, so the artwork keeps its own colours
+  const gold = staged(new THREE.MeshLambertMaterial({ color: 0x9a6a1c }))
 
   const logo = new THREE.Group()
   const pts = a => Array.from({ length: a.length / 2 }, (_, i) => new THREE.Vector2(a[i * 2], a[i * 2 + 1]))
@@ -140,25 +184,27 @@ async function hero3d() {
     shape.holes = h.map(x => new THREE.Path(pts(x)))
     return shape
   }
-  for (const { d, s } of parts) {
+  const pieces = Array.from({ length: 6 }, () => new THREE.Group()) // left pillar, N, back tower, front tower, right pillar, lettering
+  logo.add(...pieces)
+  for (const { g, d, s } of parts) {
     const geo = new THREE.ExtrudeGeometry(s.map(toShape), { depth: d, bevelEnabled: false })
     // Each cap group holds the back half first, then the front: artwork in front, plain gold behind
     geo.groups = geo.groups.flatMap(g => g.materialIndex ? [g] : [
       { start: g.start, count: g.count / 2, materialIndex: 1 },
       { start: g.start + g.count / 2, count: g.count / 2, materialIndex: 0 }])
     const mesh = new THREE.Mesh(geo, [face, gold])
-    mesh.position.z = -28 // shared back plane, so turning happens around the middle
-    logo.add(mesh)
+    mesh.position.z = -14 // shared back plane, so turning happens around the middle
+    pieces[g].add(mesh)
   }
   // Dark mode only: a thin gold edge just behind the front of the dark parts and lettering
-  const edge = new THREE.Group()
-  const light = new THREE.MeshBasicMaterial({ color: 0xcfa14a })
-  for (const { d, s, z } of edges) {
+  const edge = []
+  const light = staged(new THREE.MeshBasicMaterial({ color: 0xcfa14a }))
+  for (const { g, d, s, z } of edges) {
     const mesh = new THREE.Mesh(new THREE.ExtrudeGeometry(s.map(toShape), { depth: d, bevelEnabled: false }), light)
-    mesh.position.z = z - 28
-    edge.add(mesh)
+    mesh.position.z = z - 14
+    edge.push(mesh)
+    pieces[g].add(mesh)
   }
-  logo.add(edge)
   scene.add(logo)
 
   let drawn = '' // what the last frame showed, so a still logo costs nothing
@@ -169,7 +215,7 @@ async function hero3d() {
     renderer.setSize(cw, ch, false)
     camera.aspect = cw / ch
     const worldH = Math.max(h, w / camera.aspect) / .92
-    camera.position.z = worldH / 2 / Math.tan(camera.fov * Math.PI / 360) + 30
+    camera.position.z = worldH / 2 / Math.tan(camera.fov * Math.PI / 360) + 10
     camera.updateProjectionMatrix()
     drawn = ''
   }
@@ -179,7 +225,7 @@ async function hero3d() {
   const BACK = 3000 // ms to drift home after a drag
   let yaw = 0, pitch = 0, from = null, grab = null, tx = 0, ty = 0, last = performance.now()
   canvas.addEventListener('pointerdown', e => {
-    if (e.button) return
+    if (e.button || act.name) return // not while the logo is being built
     canvas.setPointerCapture(e.pointerId)
     grab = { x: e.clientX, y: e.clientY, yaw, pitch }
     from = null
@@ -195,8 +241,17 @@ async function hero3d() {
     from = { yaw, pitch, t: performance.now() }
   })
 
+  const part = (v, from, len) => Math.max(0, Math.min(1, (v - from) / len))
+  const stand = now => { // pose for the current moment of the signature animation
+    const s = (now - act.t) / 1000, design = act.name === 'design' && s > .4, build = act.name === 'build'
+    if (design) { yaw = pitch = 0; from = null }
+    pieces.forEach((p, i) => p.position.y = design ? -480 : build && i < 5 ? -480 * (1 - part(s, i * .13, .95)) ** 3 : 0)
+    ground.value = design || build ? GROUND : -FAR
+    front.value = design || build ? -FAR : act.name === 'deliver' ? -560 + 1330 * (1 - Math.cos(Math.PI * part(s, 0, 1.6))) / 2 : FAR
+    return design || build || act.name === 'deliver' ? s : 0
+  }
   renderer.setAnimationLoop(() => {
-    const now = performance.now()
+    const now = performance.now(), moment = stand(now)
     if (from) {
       const p = Math.min((now - from.t) / BACK, 1), left = (1 + Math.cos(Math.PI * p)) / 2
       yaw = from.yaw * left; pitch = from.pitch * left
@@ -205,21 +260,23 @@ async function hero3d() {
     // Tilt towards the pointer: at most 5 degrees in total, held during a drag
     if (!grab) {
       const k = 1 - Math.exp((last - now) / 260)
-      tx += (tilt.x * .075 - tx) * k
-      ty += (tilt.y * .044 - ty) * k
+      tx += ((act.name ? 0 : tilt.x * .075) - tx) * k
+      ty += ((act.name ? 0 : tilt.y * .044) - ty) * k
     }
     last = now
-    edge.visible = root.dataset.theme === 'dark'
-    const frame = [pitch + ty, yaw + tx].map(v => v.toFixed(4)) + edge.visible
+    const dark = root.dataset.theme === 'dark'
+    const frame = [pitch + ty, yaw + tx, moment].map(v => v.toFixed(4)) + dark
     if (frame === drawn) return
     drawn = frame
+    for (const m of edge) m.visible = dark
     logo.rotation.set(pitch + ty, yaw + tx, 0)
     // Shadow is as wide as the logo looks from the front: its width plus a little of its depth
     const a = yaw + tx
     stage.style.setProperty('--turn', Math.min(1, Math.abs(Math.cos(a)) + .09 * Math.abs(Math.sin(a))).toFixed(3))
     renderer.render(scene, camera)
     stage.classList.add('ready')
+    drawn3d()
   })
 }
 addEventListener('DOMContentLoaded', () => // three.js and the shapes load after this file, so the headline never waits for them
-  hero3d().catch(e => console.warn('3D logo unavailable, showing the flat logo', e)))
+  hero3d().catch(e => { console.warn('3D logo unavailable, showing the flat logo', e); drawn3d() }))
