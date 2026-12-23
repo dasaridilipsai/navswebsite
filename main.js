@@ -36,10 +36,10 @@ addEventListener('click', e => {
 })
 
 /* Navbar logo: plays on load, again on hover */
-const mark = $('.mark')
-if (calm.matches) mark.classList.remove('play')
-mark.addEventListener('animationend', e => { if (e.animationName === 'sweep') mark.classList.remove('play') })
-$('.brand').addEventListener('pointerenter', () => { if (!calm.matches) mark.classList.add('play') })
+const brand = $('.brand')
+if (calm.matches) brand.classList.remove('play')
+brand.addEventListener('animationend', e => { if (e.target.matches('.sweep')) brand.classList.remove('play') })
+brand.addEventListener('pointerenter', () => { if (!calm.matches) brand.classList.add('play') })
 
 /* Navbar gets slimmer once the page is scrolled */
 const shrink = () => $('.bar').classList.toggle('is-scrolled', scrollY > 24 && !calm.matches)
@@ -117,7 +117,7 @@ if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
   const follow = () => {
     // Checked every frame, because scrolling also changes what is under the pointer
     const el = held || document.elementFromPoint(mx, my)
-    const logo = !!el?.matches('.stage.ready canvas')
+    const logo = !!el?.closest('.stage.ready')
     cur.classList.toggle('logo', logo)
     cur.classList.toggle('link', !logo && !!el?.closest('a, button'))
     cur.classList.toggle('press', !!held)
@@ -140,82 +140,131 @@ for (let i = 1; i < 8; i++) for (const li of places) {
 
 /* Hero logo in 3D. If WebGL is missing the flat logo image simply stays */
 async function hero3d() {
-  const { w, h, parts, edges, tex } = NAVS_LOGO
+  const { w, h, parts, marble } = NAVS_LOGO
   const stage = $('.stage'), canvas = $('.stage canvas')
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true })
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(24, 1, 100, 20000)
-  const sun = new THREE.DirectionalLight(0xfff1d6, 2.2)
-  sun.position.set(-.6, 1, .8)
-  scene.add(sun, new THREE.HemisphereLight(0xffffff, 0x8a6a3a, 1.5))
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(15, 1, 100, 20000)
 
-  const map = await new THREE.TextureLoader().loadAsync(tex)
+  // Soft studio that the metal reflects: a dim warm room with a few large light panels
+  const studio = new THREE.Scene()
+  const panel = (x, y, z, pw, ph, power, roll = 0) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfff6e8).multiplyScalar(power), side: THREE.DoubleSide }))
+    m.position.set(x, y, z)
+    m.lookAt(0, 0, 0)
+    m.rotateZ(roll)
+    studio.add(m)
+  }
+  studio.add(new THREE.Mesh(new THREE.SphereGeometry(20), new THREE.MeshBasicMaterial({ color: new THREE.Color(.3, .27, .22), side: THREE.BackSide })))
+  panel(-1, 4.6, 9.2, 16, 3, 1.15) // main, above and behind the camera
+  panel(0, -1.1, 9.5, 16, .5, 2.6, .35) // a thin strip that draws one bright line across the pillars
+  panel(0, -3.6, 9, 16, 1.4, 2, -.12)
+  panel(-9, 0, .4, 5, 12, 3) // left and top edges catch the light, right and bottom edges stay deep
+  panel(0, 9, .4, 14, 5, 3.4)
+  panel(9, 0, 3.5, 1.2, 12, 2.4)
+  panel(-5, 2, -9, 3, 8, 2.5) // rim, from behind
+  panel(5, 2, -9, 3, 8, 2.5)
+  const pmrem = new THREE.PMREMGenerator(renderer)
+  scene.environment = pmrem.fromScene(studio, .03).texture
+  pmrem.dispose()
+  const sun = new THREE.DirectionalLight(0xfff0d8, .8), rim = new THREE.DirectionalLight(0xffe2b0, 1.2)
+  rim.position.set(.7, .8, -1)
+  scene.add(sun, rim)
+
+  const map = await new THREE.TextureLoader().loadAsync(marble.src)
   map.colorSpace = THREE.SRGBColorSpace
   map.anisotropy = renderer.capabilities.getMaxAnisotropy()
-  map.repeat.set(1 / w, 1 / h) // geometry UVs are logo pixels measured from the centre
-  map.offset.set(.5, .5)
+  map.repeat.set(1 / marble.w, 1 / marble.h) // geometry UVs are logo pixels measured from the centre
+  map.offset.set(.5 - marble.x / marble.w, .5 - marble.y / marble.h)
   // Shared by every material: the ground the towers rise from, and how far the gold and marble have filled in
   const ground = { value: 0 }, front = { value: 0 }
-  const GROUND = -142, WORD = -160, FAR = 1e5 // logo pixels from the centre
-  const staged = m => {
+  const GROUND = -142, WORD = -160, FLOOR = -334, FAR = 1e5 // logo pixels from the centre
+  const material = (props, ...flags) => {
+    const m = new THREE.MeshStandardMaterial(props)
+    for (const f of flags) m.defines[f] = ''
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, { ground, front })
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vL; varying float vY;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvL = position.xy; vY = (modelMatrix * vec4(position, 1.)).y;')
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vL; varying float vY; uniform float ground, front;')
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vL, vBend; varying float vY;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+          vL = position; vY = (modelMatrix * vec4(position, 1.)).y;
+          vBend = normalMatrix * vec3(position.xy * vec2(.00035, .0008), 0.);`)
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vL, vBend; varying float vY; uniform float ground, front;')
+        // Faces are very slightly domed, so reflections run across them instead of filling them with one flat tone
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + vBend);')
+        .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+          #ifdef VEINS
+            metalnessFactor = smoothstep(.02, .3, diffuseColor.r - diffuseColor.b); // veins are gold, stone is not
+          #endif`)
         .replace('#include <opaque_fragment>', `#include <opaque_fragment>
           if (vY < ground) discard;
-          float at = front - vL.x - vL.y * .45, filled = smoothstep(0., 110., at);
-          if (vL.y < ${WORD}. && filled < .5) discard; // lettering appears with the fill
+          float at = front - vL.x - vL.y * .45, filled = smoothstep(0., 220., at);
           vec3 c = gl_FragColor.rgb;
-          float lum = dot(c, vec3(.3, .59, .11));
-          c *= 1. - .2 * smoothstep(.35, .95, lum); // softer highlights
-          c = mix(vec3(lum * .4 + .014), c, filled); // before the fill: bare grey stone
-          gl_FragColor.rgb = c + vec3(1., .84, .52) * .4 * exp(-pow((at - 90.) / 70., 2.)); // the passing light`)
+          #ifdef FINS // the gaps between the fins fall into shadow, and the roof shades their tops
+            float under = 370.4 - .88 * vL.x - vL.y;
+            if (vL.x > 139.9 && vL.x < 261.1) c *= mix(.03, 1., smoothstep(-7., 4.5, vL.z)) * (under > 0. ? mix(.35, 1., smoothstep(0., 22., under)) : 1.);
+          #endif
+          #ifdef STONE
+            c *= mix(.26, 1.5, metalnessFactor); // deep black, clear veins
+          #else
+            c *= mix(.5, 1.3, smoothstep(.08, .6, c.r)); // richer contrast between lit and shaded gold
+          #endif
+          c *= mix(vec3(.3, .23, .15), vec3(1.), filled); // before the fill: the same metal, unlit
+          float pass = exp(-pow((at - 150.) / 90., 2.)); // the passing light
+          c = c * (1. + pass) + vec3(1., .8, .45) * .03 * pass;
+          float peak = max(c.r, max(c.g, c.b)), over = 1. - exp(-1.1 * max(0., peak - .8));
+          c = mix(c * min(1., (.8 + .2 * over) / max(peak, .001)), vec3(1., .74, .26), over * .7); // strong highlights roll off into pale gold
+          gl_FragColor.rgb = c;`)
+        .replace('#include <dithering_fragment>', `#include <dithering_fragment>
+          float see = vL.y < ${WORD}. ? filled : 1.; // lettering fades in with the fill
+          #ifdef MIRROR
+            see *= .16 * (1. - smoothstep(0., 40., ${FLOOR}. - vY));
+            gl_FragColor.a = see;
+          #else
+            gl_FragColor *= see;
+          #endif
+          if (see < .004) discard;`)
     }
     return m
   }
-  const face = staged(new THREE.MeshBasicMaterial({ map })) // unlit, so the artwork keeps its own colours
-  const gold = staged(new THREE.MeshLambertMaterial({ color: 0x9a6a1c }))
+  const GOLD = { color: 0xffae30, metalness: 1, roughness: .19 }, BLACK = { color: 0x070707, metalness: 0, roughness: .16 }
+  const looks = {
+    gold: material(GOLD), fins: material(GOLD, 'FINS'), black: material(BLACK, 'STONE'),
+    marble: material({ map, roughness: .2 }, 'STONE', 'VEINS')
+  }
+  const faint = { gold: material({ ...GOLD, transparent: true }, 'MIRROR'), black: material({ ...BLACK, transparent: true }, 'MIRROR') }
 
-  const logo = new THREE.Group()
   const pts = a => Array.from({ length: a.length / 2 }, (_, i) => new THREE.Vector2(a[i * 2], a[i * 2 + 1]))
   const toShape = ({ o, h }) => {
     const shape = new THREE.Shape(pts(o))
     shape.holes = h.map(x => new THREE.Path(pts(x)))
     return shape
   }
+  const logo = new THREE.Group(), mirror = new THREE.Group(), flip = new THREE.Group()
   const pieces = Array.from({ length: 6 }, () => new THREE.Group()) // left pillar, N, back tower, front tower, right pillar, lettering
   logo.add(...pieces)
-  for (const { g, d, s } of parts) {
-    const geo = new THREE.ExtrudeGeometry(s.map(toShape), { depth: d, bevelEnabled: false })
-    // Each cap group holds the back half first, then the front: artwork in front, plain gold behind
-    geo.groups = geo.groups.flatMap(g => g.materialIndex ? [g] : [
-      { start: g.start, count: g.count / 2, materialIndex: 1 },
-      { start: g.start + g.count / 2, count: g.count / 2, materialIndex: 0 }])
-    const mesh = new THREE.Mesh(geo, [face, gold])
-    mesh.position.z = -14 // shared back plane, so turning happens around the middle
-    pieces[g].add(mesh)
+  for (const { g, m, z: [back, top], b, s } of parts) {
+    // The bevel is cut into the outline, so the shapes stay exactly as drawn
+    const geo = new THREE.ExtrudeGeometry(s.map(toShape), { depth: top - back - 2 * b, bevelEnabled: b > 0, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 1 })
+    geo.translate(0, 0, back + b)
+    pieces[g].add(new THREE.Mesh(geo, looks[g === 3 && m === 'gold' ? 'fins' : m]))
+    if (g === 5) mirror.add(new THREE.Mesh(geo, faint[m]))
   }
-  // Dark mode only: a thin gold edge just behind the front of the dark parts and lettering
-  const edge = []
-  const light = staged(new THREE.MeshBasicMaterial({ color: 0xcfa14a }))
-  for (const { g, d, s, z } of edges) {
-    const mesh = new THREE.Mesh(new THREE.ExtrudeGeometry(s.map(toShape), { depth: d, bevelEnabled: false }), light)
-    mesh.position.z = z - 14
-    edge.push(mesh)
-    pieces[g].add(mesh)
-  }
-  scene.add(logo)
+  // Dark mode only: a very faint reflection of the lettering on the floor
+  flip.scale.y = -1
+  flip.position.y = 2 * FLOOR
+  flip.add(mirror)
+  scene.add(logo, flip)
 
+  const ROOM = 1.44 // the canvas is this much larger than .stage (see styles.css), so a turned logo is never cut off
   let drawn = '' // what the last frame showed, so a still logo costs nothing
   const fit = () => {
     const { clientWidth: cw, clientHeight: ch } = stage
     if (!cw || !ch) return
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
-    renderer.setSize(cw, ch, false)
+    renderer.setSize(cw * ROOM, ch * ROOM, false)
     camera.aspect = cw / ch
-    const worldH = Math.max(h, w / camera.aspect) / .92
-    camera.position.z = worldH / 2 / Math.tan(camera.fov * Math.PI / 360) + 10
+    const half = Math.tan(7.5 * Math.PI / 180)
+    camera.position.z = Math.max(h, w / camera.aspect) / .92 / 2 / half + 10
+    camera.fov = 2 * Math.atan(half * ROOM) * 180 / Math.PI
     camera.updateProjectionMatrix()
     drawn = ''
   }
@@ -224,18 +273,18 @@ async function hero3d() {
 
   const BACK = 3000 // ms to drift home after a drag
   let yaw = 0, pitch = 0, from = null, grab = null, tx = 0, ty = 0, last = performance.now()
-  canvas.addEventListener('pointerdown', e => {
+  stage.addEventListener('pointerdown', e => {
     if (e.button || act.name) return // not while the logo is being built
-    canvas.setPointerCapture(e.pointerId)
+    stage.setPointerCapture(e.pointerId)
     grab = { x: e.clientX, y: e.clientY, yaw, pitch }
     from = null
   })
-  canvas.addEventListener('pointermove', e => {
+  stage.addEventListener('pointermove', e => {
     if (!grab) return
     yaw = grab.yaw + (e.clientX - grab.x) * .009
     pitch = THREE.MathUtils.clamp(grab.pitch + (e.clientY - grab.y) * .006, -.7, .7)
   })
-  canvas.addEventListener('lostpointercapture', () => {
+  stage.addEventListener('lostpointercapture', () => {
     grab = null
     yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)) // go home the short way round
     from = { yaw, pitch, t: performance.now() }
@@ -247,7 +296,7 @@ async function hero3d() {
     if (design) { yaw = pitch = 0; from = null }
     pieces.forEach((p, i) => p.position.y = design ? -480 : build && i < 5 ? -480 * (1 - part(s, i * .13, .95)) ** 3 : 0)
     ground.value = design || build ? GROUND : -FAR
-    front.value = design || build ? -FAR : act.name === 'deliver' ? -560 + 1330 * (1 - Math.cos(Math.PI * part(s, 0, 1.6))) / 2 : FAR
+    front.value = design || build ? -FAR : act.name === 'deliver' ? -560 + 1440 * (1 - Math.cos(Math.PI * part(s, 0, 1.6))) / 2 : FAR
     return design || build || act.name === 'deliver' ? s : 0
   }
   renderer.setAnimationLoop(() => {
@@ -268,11 +317,18 @@ async function hero3d() {
     const frame = [pitch + ty, yaw + tx, moment].map(v => v.toFixed(4)) + dark
     if (frame === drawn) return
     drawn = frame
-    for (const m of edge) m.visible = dark
     logo.rotation.set(pitch + ty, yaw + tx, 0)
+    const corner = Math.abs(Math.sin(pitch) * Math.sin(yaw)) // turned diagonally, stay clear of the navbar and the words below
+    logo.position.y = 45 * corner
+    logo.scale.setScalar(1 - .3 * corner)
+    mirror.rotation.copy(logo.rotation)
+    flip.visible = dark && act.name !== 'design' && act.name !== 'build'
+    // The highlight and the reflections drift a little with the mouse
+    sun.position.set(-.35 + tx * 7, .55 - ty * 7, 1)
+    scene.environmentRotation.set(ty * 1.5, tx * 1.5, 0)
     // Shadow is as wide as the logo looks from the front: its width plus a little of its depth
     const a = yaw + tx
-    stage.style.setProperty('--turn', Math.min(1, Math.abs(Math.cos(a)) + .09 * Math.abs(Math.sin(a))).toFixed(3))
+    stage.style.setProperty('--turn', Math.min(1, Math.abs(Math.cos(a)) + .04 * Math.abs(Math.sin(a))).toFixed(3))
     renderer.render(scene, camera)
     stage.classList.add('ready')
     drawn3d()
