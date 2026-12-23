@@ -41,7 +41,7 @@ mark.addEventListener('animationend', e => { if (e.animationName === 'sweep') ma
 $('.brand').addEventListener('pointerenter', () => { if (!calm.matches) mark.classList.add('play') })
 
 /* Navbar gets slimmer once the page is scrolled */
-const shrink = () => $('.bar').classList.toggle('small', scrollY > 24 && !calm.matches)
+const shrink = () => $('.bar').classList.toggle('is-scrolled', scrollY > 24 && !calm.matches)
 addEventListener('scroll', shrink, { passive: true })
 shrink()
 
