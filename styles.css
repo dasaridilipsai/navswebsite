@@ -1,15 +1,9 @@
 @font-face { font-family: Cormorant; src: url(assets/fonts/cormorant-garamond.woff2) format("woff2"); font-weight: 500; font-display: swap }
 @font-face { font-family: Montserrat; src: url(assets/fonts/montserrat.woff2) format("woff2"); font-weight: 500; font-display: swap }
-@font-face { font-family: Bodoni; src: url(assets/fonts/bodoni-moda.woff2) format("woff2"); font-weight: 400; font-display: swap }
-@font-face { font-family: Marcellus; src: url(assets/fonts/marcellus.woff2) format("woff2"); font-weight: 400; font-display: swap }
-@font-face { font-family: Figtree; src: url(assets/fonts/figtree.woff2) format("woff2"); font-weight: 500; font-display: swap }
-@font-face { font-family: Jost; src: url(assets/fonts/jost.woff2) format("woff2"); font-weight: 400; font-display: swap }
 @font-face { font-family: Jost; src: url(assets/fonts/jost-600.woff2) format("woff2"); font-weight: 600; font-display: swap }
 @font-face { font-family: Jost; src: url(assets/fonts/jost-800-amp.woff2) format("woff2"); font-weight: 800; font-display: swap } /* only the & */
 @font-face { font-family: Pinyon; src: url(assets/fonts/pinyon-script.woff2) format("woff2"); font-display: swap } /* only digits and + */
 @font-face { font-family: Cormorant; src: url(assets/fonts/cormorant-italic.woff2) format("woff2"); font-weight: 500; font-style: italic; font-display: swap }
-@font-face { font-family: Bodoni; src: url(assets/fonts/bodoni-italic.woff2) format("woff2"); font-weight: 400; font-style: italic; font-display: swap }
-@font-face { font-family: Lora; src: url(assets/fonts/lora-italic.woff2) format("woff2"); font-weight: 400; font-style: italic; font-display: swap }
 @property --at { syntax: "<percentage>"; inherits: true; initial-value: -30% } /* where the light is on a gold line */
 
 :root {
@@ -18,19 +12,18 @@
   --cell: 96px; --bar: 100px; --strip: 56px;
   --pad: max(clamp(20px, 4vw, 64px), (100vw - 1680px) / 2);
   --ease: cubic-bezier(.22, .8, .24, 1);
-  /* derived from each look's own colours */
+  /* derived from the colours below */
   --soft: color-mix(in srgb, var(--text) 45%, var(--second)); /* small words, a step stronger than the secondary colour */
   --line: color-mix(in srgb, var(--metal) 13%, transparent); --near: color-mix(in srgb, var(--metal) 34%, transparent); --rule: color-mix(in srgb, var(--metal) 38%, transparent);
-  --glow-at: 78% 44%; /* behind the hero logo */
 }
 [data-theme=dark] { color-scheme: dark; --drawn: #d3a853; --hot: 255 243 214 }
 
-/* The three looks. Each one is only variables: colours, scene (texture and light), fonts and solid button.
-   --head-size evens out how large the headline fonts draw; --track is the letter-spacing of the small capitals */
-:root { /* 1: black marble and gold */
+/* Black marble and gold: colours, scene (texture and light), fonts and solid button.
+   --track is the letter-spacing of the small capitals */
+:root {
   --page: #f6f1e7; --text: #1a1511; --second: #6b5f50; --metal: #8a6530; --gold: #74501d; --gold-lit: #916526;
   --scene: url(assets/veins.svg) 100% 0 / cover, radial-gradient(90% 80% at 88% 0, #fffdf7, transparent);
-  --head: Cormorant, "Times New Roman", serif; --head-weight: 500; --head-size: 1; --head-track: -.018em;
+  --head: Cormorant, "Times New Roman", serif; --head-weight: 500; --head-track: -.018em;
   --body: Montserrat, Arial, sans-serif; --weight: 500; --track: .13em; --note: italic 500 18px Cormorant, Georgia, serif;
   --solid: repeating-linear-gradient(90deg, rgb(255 255 255 / .1) 0 1px, transparent 1px 3px), linear-gradient(100deg, #cda766, #ecd8ab 38%, #d2ad6c 66%, #e6cd97); --solid-text: #17110a;
 }
@@ -38,37 +31,13 @@
   --page: #0c0a08; --text: #efe7d8; --second: #a89c88; --metal: #c9a46a; --gold: #b98a52; --gold-lit: #e6c48f;
   --scene: url(assets/veins.svg) 100% 0 / cover, radial-gradient(70% 95% at 97% -10%, rgb(201 150 84 / .23), rgb(201 150 84 / .08) 50%, transparent);
 }
-[data-look="2"] { /* 2: emerald and brass */
-  --page: #f3f1e8; --text: #12271f; --second: #56665d; --metal: #80622c; --gold: #6d4f1c; --gold-lit: #8c6623;
-  --scene: radial-gradient(52% 70% at var(--glow-at), rgb(120 160 136 / .3), transparent);
-  --head: Bodoni, "Times New Roman", serif; --head-weight: 400; --head-size: .85; --head-track: -.028em;
-  --body: Jost, Arial, sans-serif; --weight: 400; --track: .18em; --note: italic 400 15px Bodoni, Georgia, serif;
-  --solid: linear-gradient(100deg, #12382b, #1b4a39 45%, #12382b); --solid-text: #f3eddc;
-}
-[data-look="2"][data-theme=dark] {
-  --page: #0d1f1a; --text: #f0eadb; --second: #a3b0a5; --metal: #c2a163; --gold: #b98a52; --gold-lit: #e6c48f;
-  --scene: radial-gradient(48% 66% at var(--glow-at), rgb(66 128 104 / .5), rgb(44 96 77 / .24) 48%, transparent), linear-gradient(transparent 55%, rgb(0 0 0 / .22));
-  --solid: linear-gradient(100deg, #b08d4d, #dcc088 40%, #bb9856 70%, #d0b076); --solid-text: #10201a;
-}
-[data-look="3"] { /* 3: ivory stone and bronze */
-  --page: #efe8db; --text: #2a211a; --second: #6e6052; --metal: #86643a; --gold: #6b4719; --gold-lit: #895f25;
-  --scene: radial-gradient(60% 75% at var(--glow-at), rgb(255 252 244 / .75), transparent), url(assets/travertine.webp) 0 0 / 512px, linear-gradient(#f3ede2, #ebe2d2);
-  --head: Marcellus, "Times New Roman", serif; --head-weight: 400; --head-size: .85; --head-track: -.028em;
-  --body: Figtree, Arial, sans-serif; --weight: 500; --track: .15em; --note: italic 400 14px Lora, Georgia, serif;
-  --solid: linear-gradient(100deg, #33261c, #4a3829 45%, #33261c); --solid-text: #f5eee0;
-}
-[data-look="3"][data-theme=dark] {
-  --page: #17120e; --text: #ede3d3; --second: #a69885; --metal: #bf9562; --gold: #b98a52; --gold-lit: #e6c48f;
-  --scene: url(assets/travertine.webp) 0 0 / 512px, radial-gradient(80% 100% at 80% 112%, rgb(168 112 64 / .36), rgb(168 112 64 / .1) 55%, transparent);
-  --solid: linear-gradient(100deg, #b0824c, #d8b083 42%, #b98b57 72%, #cba273); --solid-text: #1b120a;
-}
 *, ::before, ::after { box-sizing: border-box; margin: 0 }
 
 html { background: var(--page); scroll-padding-top: var(--bar) }
 body { color: var(--text); font: var(--weight) 16px/1.5 var(--body); font-synthesis: none; text-size-adjust: 100%; -webkit-text-size-adjust: 100% }
 main { position: relative; isolation: isolate; padding-top: var(--bar) }
 
-/* The look's texture and light, behind the grid */
+/* The texture and light, behind the grid */
 main::before { content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none; background: var(--scene) }
 
 /* Small, widely spaced capitals. The wording in the page itself stays in normal case */
@@ -199,8 +168,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 h1 {
   margin-block: clamp(14px, 3svh, 28px) clamp(14px, 3svh, 26px);
   --size: clamp(38px, min(4.75vw, 9.7svh), 90px);
-  font: var(--head-weight) calc(var(--size) * var(--head-size)) / calc(1.03 / var(--head-size) * (.3 + .7 * var(--head-size))) var(--head);
-  letter-spacing: var(--head-track); max-width: calc(11.4em / var(--head-size)); text-wrap: balance;
+  font: var(--head-weight) var(--size) / 1.03 var(--head);
+  letter-spacing: var(--head-track); max-width: 11.4em; text-wrap: balance;
 }
 .note { font: var(--note); line-height: 1.4; color: var(--soft) }
 .note b { margin-right: .06em; font: 400 46px/1.1 Pinyon, cursive; color: var(--metal) }
@@ -232,11 +201,6 @@ h1 {
 .strip li { display: flex; align-items: center; white-space: nowrap; color: var(--text) }
 .strip li:nth-child(even) { color: color-mix(in srgb, var(--second) 82%, var(--text)) }
 .strip li::after { content: ""; width: 5px; height: 5px; margin-inline: calc(30px - var(--track)) 30px; rotate: 45deg; background: var(--metal) }
-/* Only with ?look= in the address: a small switch in the bottom right corner to compare the looks */
-.looks { display: none }
-[data-compare] .looks { flex: none; display: flex; height: 100%; padding-inline: 8px calc(var(--pad) - 12px); border-left: 1px solid var(--rule) }
-.looks a { display: grid; place-items: center; width: 32px; letter-spacing: 0; color: var(--soft) }
-.looks a[aria-current] { color: var(--text); text-decoration: underline 1px var(--metal); text-underline-offset: 6px }
 @keyframes strip { to { transform: translateX(-50%) } }
 
 .visual { justify-self: center; width: min(88%, (100svh - var(--bar) - var(--strip) - 120px) * 1.076); text-align: center; user-select: none }
@@ -360,7 +324,7 @@ h1 {
   .menu a { font-size: 13px; padding-block: 13px }
 }
 @media (max-width: 767.98px) {
-  :root { --cell: 56px; --bar: 64px; --strip: 58px; --glow-at: 50% 21% }
+  :root { --cell: 56px; --bar: 64px; --strip: 58px }
   .menu a, .loc, .btn, .strip { letter-spacing: calc(var(--track) * .55) }
   .key { width: 50px }
   .key span { height: 28px }
@@ -379,10 +343,9 @@ h1 {
   .note { max-width: 350px; text-wrap: balance }
   .actions { gap: 10px; margin: 0 }
   .btn { height: 44px; padding-inline: 14px }
-  .strip { display: grid; grid-template: 24px 1fr / minmax(0, 1fr) auto; row-gap: 0 } /* the label sits above the countries, so both have room */
+  .strip { display: grid; grid-template: 24px 1fr / minmax(0, 1fr); row-gap: 0 } /* the label sits above the countries, so both have room */
   .strip p { align-self: end; padding: 0 0 0 20px; line-height: 1.2 }
   .track { grid-row: 2; border-left: 0 }
-  .looks { grid-area: 1 / 2 / 3 / 3 }
   .strip li::after { margin-inline: 18px }
   .toast { top: calc(var(--bar) + 12px); bottom: auto } /* clear of the buttons */
 }

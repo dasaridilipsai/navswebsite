@@ -5,19 +5,16 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)')
 /* Theme: follow the system until the visitor picks one */
 const theme = $('.theme'), sysDark = matchMedia('(prefers-color-scheme: dark)')
 const setTheme = t => { root.dataset.theme = t; theme.setAttribute('aria-pressed', t === 'dark') }
-const comparing = 'compare' in root.dataset // opened with ?look=
-if (comparing) $(`.looks a:nth-child(${root.dataset.look})`).setAttribute('aria-current', 'page')
-const key = 'theme' + (comparing ? root.dataset.look : '') // while comparing, each look remembers its own mode
-const saved = () => { try { return localStorage.getItem(key) } catch { return null } }
+const saved = () => { try { return localStorage.getItem('theme') } catch { return null } }
 setTheme(root.dataset.theme)
 theme.onclick = () => {
   const to = root.dataset.theme === 'dark' ? 'light' : 'dark', change = () => setTheme(to)
   if (calm.matches || !document.startViewTransition) change()
   else document.startViewTransition(change) // the whole page fades, see styles.css
   if (!calm.matches) theme.querySelector('i').animate({ translate: ['-110%', '110%'] }, { duration: 900, easing: 'ease-in-out' }) // the shine
-  try { localStorage.setItem(key, to) } catch {}
+  try { localStorage.setItem('theme', to) } catch {}
 }
-sysDark.onchange = e => comparing || saved() || setTheme(e.matches ? 'dark' : 'light')
+sysDark.onchange = e => saved() || setTheme(e.matches ? 'dark' : 'light')
 
 /* Menu, and links to sections that do not exist yet */
 const menu = $('#menu'), burger = $('.burger'), toast = $('.toast')
